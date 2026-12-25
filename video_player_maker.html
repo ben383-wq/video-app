@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>יוצר נגן וידאו</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 14px;background:#0b1220;color:#f4f7fb;font:16px system-ui,Arial;min-height:100vh}
+main{max-width:720px;margin:auto}.head{text-align:center;margin:24px 0}h1{font-size:30px;margin:8px}p{color:#adbbce;line-height:1.6}
+.card{background:#142033;border:1px solid #30425a;border-radius:20px;padding:22px;margin:16px 0}
+.drop{border:2px dashed #58718b;border-radius:16px;padding:28px 14px;text-align:center;background:#0e1929}
+button,.pick{display:inline-block;border:0;border-radius:12px;padding:13px 18px;background:#65d6b3;color:#08231d;font-weight:750;font-size:15px;cursor:pointer}
+.secondary{background:#2a3d56;color:white;margin-right:8px}button:disabled{opacity:.45;cursor:not-allowed}
+input{display:none}video{display:none;width:100%;max-height:320px;margin-top:16px;background:#000;border-radius:12px}
+#info,#status{display:none;margin-top:14px;padding:12px;background:#102b2a;border-radius:12px;overflow-wrap:anywhere}
+.small{font-size:13px;color:#aab8cb}.steps{display:flex;gap:10px}.steps div{flex:1;background:#0e1929;padding:12px;border-radius:12px;text-align:center;color:#b8c5d5}
+@media(max-width:520px){.steps{display:block}.steps div{margin:8px 0}.card{padding:16px}}
+</style>
+<main>
+<header class="head"><div style="font-size:38px">🎬</div><h1>יוצר נגן וידאו</h1><p>הופכים סרטון לקובץ HTML עצמאי — עם תמונה וקול</p></header>
+<section class="card">
+<div class="drop" id="drop"><div style="font-size:34px">📁</div><h3>בחר סרטון מהמכשיר</h3><p>אפשר לבחור מהגלריה או לגרור לכאן קובץ וידאו</p>
+<label class="pick" for="file">בחירת סרטון</label><input id="file" type="file" accept="video/*">
+<div id="info"></div><video id="preview" controls playsinline></video></div>
+<p><button id="create" disabled>⚡ צור קובץ HTML עצמאי</button> <button class="secondary" id="clear">נקה</button></p>
+<div id="status"></div>
+</section>
+<section class="card"><h3>איך משתמשים?</h3><div class="steps"><div>1<br>בוחרים סרטון</div><div>2<br>לוחצים יצירה</div><div>3<br>מורידים ומשתפים</div></div>
+<p class="small">העיבוד מתבצע בדפדפן שלך — הסרטון לא מועלה לשרת. הקובץ שנוצר מכיל את הסרטון עצמו וניתן לפתיחה גם ללא אינטרנט. סרטונים גדולים יוצרים קובצי HTML כבדים; מומלץ עד כ־200MB. ודא שיש מספיק מקום פנוי במכשיר.</p></section>
+<p class="small" style="text-align:center">הכלי עובד בדפדפן — הסרטון נשאר אצלך במכשיר.</p>
+</main>
+<script>
+const input=document.getElementById('file'),preview=document.getElementById('preview'),info=document.getElementById('info'),create=document.getElementById('create'),status=document.getElementById('status'),drop=document.getElementById('drop');
+let chosen=null,blobUrl=null;
+function useFile(f){if(!f)return;if(!f.type.startsWith('video/')){alert('נא לבחור קובץ וידאו');return}chosen=f;info.style.display='block';info.textContent=f.name+' · '+(f.size/1048576).toFixed(1)+' MB';if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(f);preview.src=blobUrl;preview.style.display='block';create.disabled=false;status.style.display='none'}
+input.onchange=()=>useFile(input.files[0]);
+drop.ondragover=e=>{e.preventDefault()};drop.ondrop=e=>{e.preventDefault();useFile(e.dataTransfer.files[0])};
+document.getElementById('clear').onclick=()=>{chosen=null;input.value='';preview.pause();preview.removeAttribute('src');preview.style.display='none';info.style.display='none';create.disabled=true;status.style.display='none';if(blobUrl)URL.revokeObjectURL(blobUrl)};
+create.onclick=async()=>{if(!chosen)return;create.disabled=true;status.style.display='block';status.textContent='מכין את הקובץ… נא להמתין.';
+try{const data=await new Promise((ok,no)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(chosen)});
+const title=chosen.name.replace(/[&<>"]/g,'');const doc='<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+'</title><style>body{margin:0;min-height:100vh;background:#101827;color:white;font:16px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;box-sizing:border-box}h2{text-align:center;font-weight:500}video{width:min(100%,1100px);max-height:82vh;background:#000;border-radius:12px}</style><h2>'+title+'</h2><video controls playsinline preload="metadata"><source src="'+data+'" type="'+(chosen.type||'video/mp4')+'">הדפדפן אינו תומך בווידאו</video></html>';
+const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=(chosen.name.replace(/\.[^.]+$/,'')||'video')+'.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status.textContent='הקובץ נוצר! ההורדה אמורה להתחיל. שמור אותו במקום נוח.';
+}catch(e){status.textContent='לא הצלחתי ליצור את הקובץ. נסה שוב עם סרטון קטן יותר.'}finally{create.disabled=false}};
+</script></html>
