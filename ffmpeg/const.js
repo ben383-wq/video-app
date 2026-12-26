@@ -1,1 +1,22 @@
-
+ייצוא קבוע MIME_TYPE_JAVASCRIPT = "טקסט/javascript";
+ייצוא קבוע MIME_TYPE_WASM = "אפליקציה/wasm";
+ייצוא קבוע CORE_VERSION = "0.12.6";
+ייצוא קבוע CORE_URL = `https://unpkg.com/@ffmpeg/core@${CORE_VERSION}/dist/umd/ffmpeg-core.js`;
+ייצוא משתנה FFMessageType;
+פונקציה (סוג הודעה FF) {
+    סוג הודעה של FF["טעינה"] = "טעינה";
+    סוגהודעה של FF["EXEC"] = "EXEC";
+    סוג_הודעהFF["כתיבת_קובץ"] = "כתיבת_קובץ";
+    סוג_הודעהFF["קובץ_קריאה"] = "קובץ_קריאה";
+    סוג_הודעה_FF["מחיקת_קובץ"] = "מחיקת_קובץ";
+    FFMessageType["שינוי שם"] = "שינוי שם";
+    סוג הודעה של FF["CREATE_DIR"] = "CREATE_DIR";
+    סוג הודעה של FF["LIST_DIR"] = "LIST_DIR";
+    סוגהודעה של FF["DELETE_DIR"] = "DELETE_DIR";
+    סוגהודעה של FF["שגיאה"] = "שגיאה";
+    סוגהודעה של FF["הורדה"] = "הורדה";
+    סוג הודעה של FF["התקדמות"] = "התקדמות";
+    סוגהודעה של FF["לוג"] = "לוג";
+    סוגהודעה של FF["הרכבה"] = "הרכבה";
+    FFMessageType["ניתוק"] = "ניתוק";
+})(FFMessageType || (FFMessageType = {}));
