@@ -1,306 +1,109 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111827">
-<title>BonBon – יצירת נגן HTML</title>
+<title>BonBon - יוצר נגן S9</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1020;color:#f8fafc;font-family:Arial,sans-serif;padding:18px}
-main{max-width:720px;margin:auto}
-h1{font-size:25px}
-p{color:#cbd5e1;line-height:1.55}
-.panel{background:#151e31;border:1px solid #29364e;border-radius:18px;padding:18px;margin:16px 0}
-label{display:block;font-weight:bold;margin-bottom:10px}
-input[type=file],input[type=text]{width:100%;padding:13px;border-radius:11px;border:1px solid #475569;background:#0b1220;color:white}
-button{border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.45}
-.primary{background:#38bdf8;color:#082f49;width:100%;margin-top:14px}
-.secondary{background:#334155;color:white}
-#download{display:none;background:#22c55e;color:#052e16;width:100%;margin-top:12px;text-align:center;text-decoration:none;padding:15px;border-radius:12px;font-weight:bold}
-#status{white-space:pre-wrap;color:#cbd5e1;margin-top:12px;line-height:1.5}
-progress{width:100%;height:16px;margin-top:12px}
-.small{font-size:13px;color:#94a3b8}
-.warning{color:#fbbf24}
-video{display:none;width:100%;max-height:260px;background:#000;margin-top:12px;border-radius:12px}
+body{background:#111;color:white;font-family:Arial;text-align:center;padding:20px}
+button,input{margin:12px;padding:12px;font-size:16px}
+video{width:100%;max-height:65vh;background:black}
 </style>
 </head>
 <body>
-<main>
-<h1>BonBon – יצירת נגן וידאו</h1>
-<p>יצירת קובץ HTML יחיד עם סרטון מוטמע, בשיטה פשוטה של נגן HTML רגיל.</p>
+<h2>BonBon – יוצר קובץ S9</h2>
+<p>בחר סרטון MKV או MP4</p>
+<input type="file" id="file" accept="video/*,.mkv">
+<br>
+<button id="convert">המר וצור קובץ HTML</button>
+<p id="status"></p>
 
-<section class="panel">
-<label for="title">שם הסרטון</label>
-<input id="title" type="text" value="הסרטון שלי" maxlength="120">
+<script type="module">
+import { FFmpeg } from
+'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js';
 
-<br><br>
+import { toBlobURL } from
+'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js';
 
-<label for="file">בחר סרטון</label>
-<input id="file" type="file" accept="video/*,.mp4,.m4v,.mov,.webm">
+const $ = id => document.getElementById(id);
 
-<p id="fileInfo" class="small">מגבלת יעד: עד 3GB</p>
+$('convert').onclick = async () => {
+ const file = $('file').files[0];
+ if(!file) return alert('בחר סרטון קודם');
 
-<video id="preview" controls playsinline></video>
+ $('status').textContent='טוען מנוע המרה...';
 
-<button id="create" class="primary" disabled>צור קובץ HTML</button>
+ try {
+  const ffmpeg = new FFmpeg();
 
-<progress id="progress" value="0" max="100" hidden></progress>
+  await ffmpeg.load({
+   coreURL: await toBlobURL(
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
+    'text/javascript'),
+   wasmURL: await toBlobURL(
+    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
+    'application/wasm')
+  });
 
-<div id="status" role="status"></div>
+  $('status').textContent='מעביר לפורמט MP4...';
 
-<button id="cancel" class="secondary" hidden>בטל יצירה</button>
+  await ffmpeg.writeFile('input',new Uint8Array(await file.arrayBuffer()));
 
-<a id="download" download="BonBon-video.html">הורד קובץ HTML</a>
-</section>
+  await ffmpeg.exec([
+   '-i','input',
+   '-map','0:v:0',
+   '-map','0:a?',
+   '-c','copy',
+   '-movflags','+faststart',
+   'output.mp4'
+  ]);
 
-<p class="small warning">קבצים גדולים מאוד תלויים בזיכרון ובתמיכת הדפדפן. אין הבטחה שכל מכשיר יצליח לפתוח קובץ של 3GB.</p>
-</main>
+  $('status').textContent='יוצר קובץ HTML...';
 
-<script>
-(() => {
-"use strict";
+  const data = await ffmpeg.readFile('output.mp4');
+  const blob = new Blob([data],{type:'video/mp4'});
 
-const MAX_BYTES=3*1024*1024*1024;
-const CHUNK_SIZE=3*1024*1024;
+  const reader = new FileReader();
 
-const fileInput=document.getElementById("file");
-const titleInput=document.getElementById("title");
-const createButton=document.getElementById("create");
-const cancelButton=document.getElementById("cancel");
-const progress=document.getElementById("progress");
-const status=document.getElementById("status");
-const fileInfo=document.getElementById("fileInfo");
-const preview=document.getElementById("preview");
-const download=document.getElementById("download");
+  reader.onload = () => {
+   const base64 = reader.result.split(',')[1];
 
-let selectedFile=null;
-let cancelled=false;
-let previewUrl=null;
-let outputUrl=null;
-let busy=false;
-
-const formatBytes=bytes=>{
-const units=["B","KB","MB","GB"];
-let n=bytes,i=0;
-while(n>=1024&&i<3){n/=1024;i++}
-return n.toFixed(i>=2?2:0)+" "+units[i];
-};
-
-function setStatus(message){
-status.textContent=message;
-}
-
-function cleanupOutput(){
-if(outputUrl)URL.revokeObjectURL(outputUrl);
-outputUrl=null;
-download.removeAttribute("href");
-download.style.display="none";
-}
-
-function cleanupPreview(){
-if(previewUrl)URL.revokeObjectURL(previewUrl);
-previewUrl=null;
-preview.removeAttribute("src");
-preview.load();
-preview.style.display="none";
-}
-
-fileInput.addEventListener("change",()=>{
-selectedFile=fileInput.files&&fileInput.files[0]?fileInput.files[0]:null;
-cleanupOutput();
-cleanupPreview();
-
-if(!selectedFile){
-createButton.disabled=true;
-return;
-}
-
-fileInfo.textContent=selectedFile.name+" · "+formatBytes(selectedFile.size);
-
-if(selectedFile.size>MAX_BYTES){
-createButton.disabled=true;
-setStatus("הקובץ גדול מ-3GB");
-return;
-}
-
-if(selectedFile.size===0){
-createButton.disabled=true;
-setStatus("הקובץ ריק");
-return;
-}
-
-createButton.disabled=false;
-setStatus("הקובץ נבחר בהצלחה");
-
-previewUrl=URL.createObjectURL(selectedFile);
-preview.src=previewUrl;
-preview.style.display="block";
-});
-
-cancelButton.addEventListener("click",()=>{
-cancelled=true;
-cancelButton.disabled=true;
-setStatus("מבטל...");
-});
-
-function escapeHtml(value){
-return String(value).replace(/[&<>"']/g,ch=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",
-'"':"&quot;","'":"&#39;"
-})[ch]);
-}
-
-function readBlob(blob){
-return new Promise((resolve,reject)=>{
-const reader=new FileReader();
-reader.onload=()=>resolve(reader.result);
-reader.onerror=()=>reject(reader.error);
-reader.onabort=()=>reject(new Error("הקריאה בוטלה"));
-reader.readAsArrayBuffer(blob);
-});
-}
-
-function bytesToBase64(buffer){
-const bytes=new Uint8Array(buffer);
-let binary="";
-const step=0x8000;
-
-for(let i=0;i<bytes.length;i+=step){
-binary+=String.fromCharCode.apply(
-null,
-bytes.subarray(i,Math.min(i+step,bytes.length))
-);
-}
-return btoa(binary);
-}
-
-async function createStandaloneHtml(file){
-const parts=[];
-const total=file.size;
-let offset=0;
-
-const safeTitle=escapeHtml(
-titleInput.value.trim()||file.name||"הסרטון שלי"
-);
-
-const mime=file.type&&file.type.startsWith("video/")
-?file.type:"video/mp4";
-
-parts.push(`<!doctype html>
+   const html = `<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${safeTitle}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${file.name}</title>
 <style>
+:root{color-scheme:light dark}
 body{font-family:Arial,sans-serif;max-width:900px;margin:auto;padding:16px}
 h1{font-size:1.3rem}
 video{width:100%;background:#000}
 </style>
 </head>
 <body>
-<h1>${safeTitle}</h1>
-<video controls playsinline preload="metadata" src="data:${mime};base64,`);
-
-while(offset<total){
-
-if(cancelled)throw new Error("הפעולה בוטלה");
-
-const end=Math.min(offset+CHUNK_SIZE,total);
-const buffer=await readBlob(file.slice(offset,end));
-
-if(cancelled)throw new Error("הפעולה בוטלה");
-
-parts.push(bytesToBase64(buffer));
-
-offset=end;
-
-const percent=Math.floor(offset/total*100);
-progress.value=percent;
-
-setStatus(
-"יוצר קובץ HTML... "+percent+"%\n"+
-formatBytes(offset)+" מתוך "+formatBytes(total)
-);
-
-await new Promise(resolve=>setTimeout(resolve,0));
-}
-
-parts.push(`"></video>
+<h1>${file.name}</h1>
+<video controls playsinline src="data:video/mp4;base64,${base64}"></video>
 </body>
-</html>`);
+</html>`;
 
-return new Blob(parts,{
-type:"text/html;charset=utf-8"
-});
-}
+   const output = new Blob([html],{type:'text/html'});
+   const url=URL.createObjectURL(output);
+   const a=document.createElement('a');
+   a.href=url;
+   a.download=file.name+'.html';
+   a.click();
+   URL.revokeObjectURL(url);
 
-createButton.addEventListener("click",async()=>{
-if(!selectedFile||busy)return;
+   $('status').textContent='הקובץ נוצר!';
+  };
 
-busy=true;
-cancelled=false;
+  reader.readAsDataURL(blob);
 
-cleanupOutput();
-
-createButton.disabled=true;
-fileInput.disabled=true;
-titleInput.disabled=true;
-
-cancelButton.hidden=false;
-cancelButton.disabled=false;
-
-progress.hidden=false;
-progress.value=0;
-
-setStatus("מתחיל ליצור קובץ...");
-
-try{
-
-const result=await createStandaloneHtml(selectedFile);
-
-if(cancelled)throw new Error("הפעולה בוטלה");
-
-outputUrl=URL.createObjectURL(result);
-
-download.href=outputUrl;
-download.download="BonBon-video.html";
-download.style.display="block";
-
-progress.value=100;
-
-setStatus(
-"היצירה הושלמה בהצלחה!\n"+
-"גודל הקובץ: "+formatBytes(result.size)
-);
-
-}catch(error){
-
-setStatus(
-"לא ניתן להשלים: "+error.message+
-"\nייתכן שהדפדפן הגיע למגבלת זיכרון."
-);
-
-}finally{
-
-busy=false;
-createButton.disabled=!selectedFile||selectedFile.size>MAX_BYTES;
-fileInput.disabled=false;
-titleInput.disabled=false;
-cancelButton.hidden=true;
-cancelButton.disabled=false;
-
-}
-});
-
-window.addEventListener("beforeunload",()=>{
-if(previewUrl)URL.revokeObjectURL(previewUrl);
-if(outputUrl)URL.revokeObjectURL(outputUrl);
-});
-
-})();
+ } catch(e) {
+  $('status').textContent='שגיאה: '+e.message;
+ }
+};
 </script>
 </body>
 </html>
