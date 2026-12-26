@@ -1,302 +1,306 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#11172b">
-<title>BonBon Video Engine Test</title>
+<meta name="theme-color" content="#111827">
+<title>BonBon – יצירת נגן HTML</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#11172b;color:#f5f6ff;font-family:Arial,sans-serif;padding:20px}
-main{max-width:650px;margin:auto}
-h1{font-size:28px}
-.brand{color:#54ddc2;font-weight:bold}
-.panel{background:#1d2742;border:1px solid #354363;border-radius:18px;padding:18px;margin:15px 0}
-p{line-height:1.6;color:#b9c5df}
-input{width:100%;padding:14px;border:1px dashed #7182a8;border-radius:12px;background:#17213a;color:white;margin:10px 0}
-button{border:0;border-radius:12px;padding:14px 17px;font-weight:bold;font-size:15px;margin:6px 3px 6px 0}
-.start{background:#8877ff;color:white}
-.cancel{background:#422b40;color:#ff9da7}
-button:disabled{opacity:.4}
-.progress{height:12px;background:#34415f;border-radius:20px;overflow:hidden;margin:15px 0}
-.bar{height:100%;width:0;background:#54ddc2;transition:width .15s}
-.stat{background:#263452;padding:10px;border-radius:10px;margin:6px 0}
-.notice{border-right:3px solid #e9b45e;padding:10px;background:#29344e;border-radius:8px;font-size:13px}
-#status{overflow-wrap:anywhere}
-small{color:#9eaccb}
+body{margin:0;background:#0b1020;color:#f8fafc;font-family:Arial,sans-serif;padding:18px}
+main{max-width:720px;margin:auto}
+h1{font-size:25px}
+p{color:#cbd5e1;line-height:1.55}
+.panel{background:#151e31;border:1px solid #29364e;border-radius:18px;padding:18px;margin:16px 0}
+label{display:block;font-weight:bold;margin-bottom:10px}
+input[type=file],input[type=text]{width:100%;padding:13px;border-radius:11px;border:1px solid #475569;background:#0b1220;color:white}
+button{border:0;border-radius:12px;padding:14px 18px;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45}
+.primary{background:#38bdf8;color:#082f49;width:100%;margin-top:14px}
+.secondary{background:#334155;color:white}
+#download{display:none;background:#22c55e;color:#052e16;width:100%;margin-top:12px;text-align:center;text-decoration:none;padding:15px;border-radius:12px;font-weight:bold}
+#status{white-space:pre-wrap;color:#cbd5e1;margin-top:12px;line-height:1.5}
+progress{width:100%;height:16px;margin-top:12px}
+.small{font-size:13px;color:#94a3b8}
+.warning{color:#fbbf24}
+video{display:none;width:100%;max-height:260px;background:#000;margin-top:12px;border-radius:12px}
 </style>
 </head>
 <body>
 <main>
- <h1><span class="brand">BonBon</span> Video Engine</h1>
- <p>מנוע בדיקה עצמאי ליצירת קובץ HTML יחיד מסרטון גדול.</p>
+<h1>BonBon – יצירת נגן וידאו</h1>
+<p>יצירת קובץ HTML יחיד עם סרטון מוטמע, בשיטה פשוטה של נגן HTML רגיל.</p>
 
- <section class="panel">
-  <h3>1. בחירת סרטון</h3>
-  <input id="video" type="file" accept="video/*">
-  <div id="fileInfo" class="stat">עדיין לא נבחר סרטון.</div>
-  <div class="notice">
-   מגבלת מקור: 3GB. קובץ HTML סופי עשוי להיות בגודל של כ־4GB.
-   נדרשת תמיכה בשמירה הדרגתית של קבצים בדפדפן.
-  </div>
- </section>
+<section class="panel">
+<label for="title">שם הסרטון</label>
+<input id="title" type="text" value="הסרטון שלי" maxlength="120">
 
- <section class="panel">
-  <h3>2. יצירת HTML</h3>
-  <button class="start" id="start" onclick="startProcess()">התחל יצירה</button>
-  <button class="cancel" id="cancel" onclick="cancelProcess()" disabled>ביטול</button>
-  <div class="progress"><div class="bar" id="bar"></div></div>
-  <div id="status" class="stat">ממתין לבחירת סרטון.</div>
-  <div id="details"></div>
- </section>
+<br><br>
 
- <section class="panel">
-  <h3>מידע טכני</h3>
-  <p>המנוע קורא את הסרטון בזרם, ממיר מקטעים שלמים ל־Base64 וכותב אותם ישירות לקובץ היעד.</p>
-  <p>אין יצירת Blob ענק שמכיל את כל הסרטון ואת כל ה־HTML בזיכרון.</p>
-  <small>נדרש דפדפן התומך ב־File System Access API ובשמירה הדרגתית.</small>
- </section>
+<label for="file">בחר סרטון</label>
+<input id="file" type="file" accept="video/*,.mp4,.m4v,.mov,.webm">
+
+<p id="fileInfo" class="small">מגבלת יעד: עד 3GB</p>
+
+<video id="preview" controls playsinline></video>
+
+<button id="create" class="primary" disabled>צור קובץ HTML</button>
+
+<progress id="progress" value="0" max="100" hidden></progress>
+
+<div id="status" role="status"></div>
+
+<button id="cancel" class="secondary" hidden>בטל יצירה</button>
+
+<a id="download" download="BonBon-video.html">הורד קובץ HTML</a>
+</section>
+
+<p class="small warning">קבצים גדולים מאוד תלויים בזיכרון ובתמיכת הדפדפן. אין הבטחה שכל מכשיר יצליח לפתוח קובץ של 3GB.</p>
 </main>
 
 <script>
-const MAX_SIZE = 3 * 1024 * 1024 * 1024;
-const CHUNK_SIZE = 3 * 1024 * 1024;
+(() => {
+"use strict";
 
-let activeReader = null;
-let activeWriter = null;
-let cancelled = false;
-let busy = false;
+const MAX_BYTES=3*1024*1024*1024;
+const CHUNK_SIZE=3*1024*1024;
 
-const $ = id => document.getElementById(id);
+const fileInput=document.getElementById("file");
+const titleInput=document.getElementById("title");
+const createButton=document.getElementById("create");
+const cancelButton=document.getElementById("cancel");
+const progress=document.getElementById("progress");
+const status=document.getElementById("status");
+const fileInfo=document.getElementById("fileInfo");
+const preview=document.getElementById("preview");
+const download=document.getElementById("download");
 
-function formatSize(bytes){
- if(bytes < 1024) return bytes+" B";
- if(bytes < 1024**2) return (bytes/1024).toFixed(1)+" KB";
- if(bytes < 1024**3) return (bytes/1024**2).toFixed(2)+" MB";
- return (bytes/1024**3).toFixed(2)+" GB";
-}
+let selectedFile=null;
+let cancelled=false;
+let previewUrl=null;
+let outputUrl=null;
+let busy=false;
 
-function escapeHTML(value){
- return String(value).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
-}
+const formatBytes=bytes=>{
+const units=["B","KB","MB","GB"];
+let n=bytes,i=0;
+while(n>=1024&&i<3){n/=1024;i++}
+return n.toFixed(i>=2?2:0)+" "+units[i];
+};
 
 function setStatus(message){
- $("status").textContent = message;
+status.textContent=message;
 }
 
-$("video").addEventListener("change",()=>{
- const f=$("video").files[0];
- if(!f){
-  $("fileInfo").textContent="לא נבחר סרטון.";
-  return;
- }
- $("fileInfo").textContent =
-  f.name+" · "+formatSize(f.size);
+function cleanupOutput(){
+if(outputUrl)URL.revokeObjectURL(outputUrl);
+outputUrl=null;
+download.removeAttribute("href");
+download.style.display="none";
+}
+
+function cleanupPreview(){
+if(previewUrl)URL.revokeObjectURL(previewUrl);
+previewUrl=null;
+preview.removeAttribute("src");
+preview.load();
+preview.style.display="none";
+}
+
+fileInput.addEventListener("change",()=>{
+selectedFile=fileInput.files&&fileInput.files[0]?fileInput.files[0]:null;
+cleanupOutput();
+cleanupPreview();
+
+if(!selectedFile){
+createButton.disabled=true;
+return;
+}
+
+fileInfo.textContent=selectedFile.name+" · "+formatBytes(selectedFile.size);
+
+if(selectedFile.size>MAX_BYTES){
+createButton.disabled=true;
+setStatus("הקובץ גדול מ-3GB");
+return;
+}
+
+if(selectedFile.size===0){
+createButton.disabled=true;
+setStatus("הקובץ ריק");
+return;
+}
+
+createButton.disabled=false;
+setStatus("הקובץ נבחר בהצלחה");
+
+previewUrl=URL.createObjectURL(selectedFile);
+preview.src=previewUrl;
+preview.style.display="block";
 });
 
-function bytesToBase64(bytes){
- let binary="";
- const step=32768;
- for(let i=0;i<bytes.length;i+=step){
-  binary+=String.fromCharCode(
-   ...bytes.subarray(i,Math.min(i+step,bytes.length))
-  );
- }
- return btoa(binary);
+cancelButton.addEventListener("click",()=>{
+cancelled=true;
+cancelButton.disabled=true;
+setStatus("מבטל...");
+});
+
+function escapeHtml(value){
+return String(value).replace(/[&<>"']/g,ch=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+})[ch]);
 }
 
-function makeHTMLStart(file){
- const mime=/^[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+$/.test(file.type)
-  ?file.type:"application/octet-stream";
+function readBlob(blob){
+return new Promise((resolve,reject)=>{
+const reader=new FileReader();
+reader.onload=()=>resolve(reader.result);
+reader.onerror=()=>reject(reader.error);
+reader.onabort=()=>reject(new Error("הקריאה בוטלה"));
+reader.readAsArrayBuffer(blob);
+});
+}
 
- const name=escapeHTML(file.name);
+function bytesToBase64(buffer){
+const bytes=new Uint8Array(buffer);
+let binary="";
+const step=0x8000;
 
- return `<!DOCTYPE html>
+for(let i=0;i<bytes.length;i+=step){
+binary+=String.fromCharCode.apply(
+null,
+bytes.subarray(i,Math.min(i+step,bytes.length))
+);
+}
+return btoa(binary);
+}
+
+async function createStandaloneHtml(file){
+const parts=[];
+const total=file.size;
+let offset=0;
+
+const safeTitle=escapeHtml(
+titleInput.value.trim()||file.name||"הסרטון שלי"
+);
+
+const mime=file.type&&file.type.startsWith("video/")
+?file.type:"video/mp4";
+
+parts.push(`<!doctype html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${name}</title>
+<title>${safeTitle}</title>
 <style>
-body{margin:0;padding:20px;background:#111;color:white;
-font-family:Arial,sans-serif;text-align:center}
-video{width:100%;max-height:85vh;background:#000}
-h2{overflow-wrap:anywhere}
+body{font-family:Arial,sans-serif;max-width:900px;margin:auto;padding:16px}
+h1{font-size:1.3rem}
+video{width:100%;background:#000}
 </style>
 </head>
 <body>
-<h2>${name}</h2>
-<video controls playsinline preload="metadata"
-src="data:${mime};base64,`;
+<h1>${safeTitle}</h1>
+<video controls playsinline preload="metadata" src="data:${mime};base64,`);
+
+while(offset<total){
+
+if(cancelled)throw new Error("הפעולה בוטלה");
+
+const end=Math.min(offset+CHUNK_SIZE,total);
+const buffer=await readBlob(file.slice(offset,end));
+
+if(cancelled)throw new Error("הפעולה בוטלה");
+
+parts.push(bytesToBase64(buffer));
+
+offset=end;
+
+const percent=Math.floor(offset/total*100);
+progress.value=percent;
+
+setStatus(
+"יוצר קובץ HTML... "+percent+"%\n"+
+formatBytes(offset)+" מתוך "+formatBytes(total)
+);
+
+await new Promise(resolve=>setTimeout(resolve,0));
 }
 
-function makeHTMLEnd(){
- return `"></video>
+parts.push(`"></video>
 </body>
-</html>`;
+</html>`);
+
+return new Blob(parts,{
+type:"text/html;charset=utf-8"
+});
 }
 
-async function startProcess(){
- if(busy)return;
+createButton.addEventListener("click",async()=>{
+if(!selectedFile||busy)return;
 
- const file=$("video").files[0];
+busy=true;
+cancelled=false;
 
- if(!file)return alert("בחר סרטון קודם.");
- if(!file.type.startsWith("video/"))
-  return alert("הקובץ שנבחר אינו מזוהה כסרטון.");
- if(file.size>MAX_SIZE)
-  return alert("הקובץ גדול ממגבלת 3GB.");
+cleanupOutput();
 
- if(!file.stream)
-  return alert("הדפדפן אינו תומך בקריאת קבצים בזרם.");
+createButton.disabled=true;
+fileInput.disabled=true;
+titleInput.disabled=true;
 
- if(!window.isSecureContext ||
-    typeof window.showSaveFilePicker!=="function"){
-  return alert(
-   "הדפדפן הזה אינו תומך בשמירה הדרגתית לקובץ. "+
-   "לא ננסה ליצור קובץ ענק בזיכרון. "+
-   "יש לבדוק בדפדפן Chrome מעודכן ובסביבה מאובטחת."
-  );
- }
+cancelButton.hidden=false;
+cancelButton.disabled=false;
 
- busy=true;
- cancelled=false;
- $("start").disabled=true;
- $("cancel").disabled=false;
- $("bar").style.width="0%";
- $("details").textContent="";
+progress.hidden=false;
+progress.value=0;
 
- let fileHandle=null;
+setStatus("מתחיל ליצור קובץ...");
 
- try{
-  setStatus("פותח חלון שמירת קובץ...");
+try{
 
-  fileHandle=await window.showSaveFilePicker({
-   suggestedName:file.name.replace(/\.[^.]+$/,"")+".html",
-   types:[{
-    description:"HTML file",
-    accept:{"text/html":[".html"]}
-   }]
-  });
+const result=await createStandaloneHtml(selectedFile);
 
-  if(cancelled)throw new Error("הפעולה בוטלה.");
+if(cancelled)throw new Error("הפעולה בוטלה");
 
-  activeWriter=await fileHandle.createWritable({
-   keepExistingData:false
-  });
+outputUrl=URL.createObjectURL(result);
 
-  await activeWriter.write(makeHTMLStart(file));
+download.href=outputUrl;
+download.download="BonBon-video.html";
+download.style.display="block";
 
-  activeReader=file.stream().getReader();
+progress.value=100;
 
-  let carry=new Uint8Array(0);
-  let processed=0;
-  let lastUpdate=0;
+setStatus(
+"היצירה הושלמה בהצלחה!\n"+
+"גודל הקובץ: "+formatBytes(result.size)
+);
 
-  while(true){
-   if(cancelled)throw new Error("הפעולה בוטלה.");
+}catch(error){
 
-   const result=await activeReader.read();
-   if(result.done)break;
+setStatus(
+"לא ניתן להשלים: "+error.message+
+"\nייתכן שהדפדפן הגיע למגבלת זיכרון."
+);
 
-   const incoming=result.value;
-   const combined=new Uint8Array(
-    carry.length+incoming.length
-   );
+}finally{
 
-   combined.set(carry);
-   combined.set(incoming,carry.length);
+busy=false;
+createButton.disabled=!selectedFile||selectedFile.size>MAX_BYTES;
+fileInput.disabled=false;
+titleInput.disabled=false;
+cancelButton.hidden=true;
+cancelButton.disabled=false;
 
-   const usable=combined.length-(combined.length%3);
-
-   if(usable>0){
-    const complete=combined.subarray(0,usable);
-    const encoded=bytesToBase64(complete);
-    await activeWriter.write(encoded);
-   }
-
-   carry=combined.slice(usable);
-   processed+=incoming.length;
-
-   const now=Date.now();
-
-   if(now-lastUpdate>150){
-    const pct=Math.min(100,processed/file.size*100);
-    $("bar").style.width=pct.toFixed(2)+"%";
-
-    setStatus(
-     "מעבד: "+pct.toFixed(1)+"% · "+
-     formatSize(processed)+" מתוך "+formatSize(file.size)
-    );
-
-    $("details").textContent=
-     "גודל מקור: "+formatSize(file.size)+
-     " · נכתב עד כה: "+formatSize(processed*4/3);
-
-    lastUpdate=now;
-   }
-  }
-
-  if(cancelled)throw new Error("הפעולה בוטלה.");
-
-  if(carry.length){
-   await activeWriter.write(bytesToBase64(carry));
-  }
-
-  await activeWriter.write(makeHTMLEnd());
-
-  if(cancelled)throw new Error("הפעולה בוטלה.");
-
-  await activeWriter.close();
-  activeWriter=null;
-  activeReader=null;
-
-  $("bar").style.width="100%";
-  setStatus("הקובץ נכתב בהצלחה. אפשר לפתוח אותו ולבדוק את הניגון.");
-  $("details").textContent=
-   "סרטון מקור: "+formatSize(file.size)+
-   " · גודל HTML משוער: "+formatSize(file.size*4/3);
-
- }catch(error){
-  if(activeReader){
-   try{await activeReader.cancel()}catch(e){}
-   activeReader=null;
-  }
-
-  if(activeWriter){
-   try{await activeWriter.abort()}catch(e){}
-   activeWriter=null;
-  }
-
-  if(cancelled){
-   setStatus("הפעולה בוטלה. הקובץ החלקי לא נשמר.");
-  }else{
-   setStatus("העיבוד נכשל: "+error.message);
-  }
-
- }finally{
-  busy=false;
-  $("start").disabled=false;
-  $("cancel").disabled=true;
- }
 }
+});
 
-async function cancelProcess(){
- if(!busy)return;
+window.addEventListener("beforeunload",()=>{
+if(previewUrl)URL.revokeObjectURL(previewUrl);
+if(outputUrl)URL.revokeObjectURL(outputUrl);
+});
 
- cancelled=true;
- setStatus("מבטל את הפעולה...");
-
- if(activeReader){
-  try{await activeReader.cancel()}catch(e){}
- }
-
- if(activeWriter){
-  try{await activeWriter.abort()}catch(e){}
- }
-}
+})();
 </script>
 </body>
 </html>
