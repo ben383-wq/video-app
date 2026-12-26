@@ -4,18 +4,44 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111111">
-<title>BonBon - אבחון S9</title>
+<title>BonBon – בדיקת מנוע S9</title>
+
 <style>
 *{box-sizing:border-box}
-body{background:#111;color:white;font-family:Arial;text-align:center;padding:20px;margin:0}
+body{
+background:#111;
+color:white;
+font-family:Arial;
+text-align:center;
+padding:20px;
+margin:0
+}
 main{max-width:650px;margin:auto}
 h2{color:#65d6a3}
-button,input{width:100%;padding:14px;margin:12px 0;border-radius:10px;font-size:16px}
-button{background:#65d6a3;color:#111;border:0;font-weight:bold}
+button,input{
+width:100%;
+padding:14px;
+margin:12px 0;
+border-radius:10px;
+font-size:16px
+}
+button{
+background:#65d6a3;
+color:#111;
+border:0;
+font-weight:bold
+}
 button:disabled{opacity:.5}
-#status{white-space:pre-wrap;line-height:1.7;text-align:right;direction:rtl}
+#status{
+white-space:pre-wrap;
+line-height:1.7;
+text-align:right;
+direction:rtl;
+overflow-wrap:anywhere
+}
 </style>
 </head>
+
 <body>
 <main>
 <h2>BonBon – בדיקת מנוע S9</h2>
@@ -32,6 +58,32 @@ import { FFmpeg } from
 
 const $ = id => document.getElementById(id);
 
+function status(message){
+$('status').textContent = message;
+}
+
+// האזנה לשגיאות של ה-Worker
+const OriginalWorker = window.Worker;
+
+window.Worker = class extends OriginalWorker {
+constructor(...args){
+super(...args);
+
+this.addEventListener('error', e => {
+status(
+'שגיאת Worker:\n' +
+(e.message || 'שגיאה לא מזוהה') +
+'\nקובץ: ' + (e.filename || 'לא ידוע') +
+'\nשורה: ' + (e.lineno || 'לא ידועה')
+);
+});
+
+this.addEventListener('messageerror', () => {
+status('שגיאה בקבלת הודעה מה-Worker');
+});
+}
+};
+
 const base =
 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
 
@@ -39,10 +91,6 @@ const workerURL = new URL(
 './ffmpeg/worker.js',
 location.href
 ).href;
-
-function status(message){
-$('status').textContent = message;
-}
 
 async function checkURL(name,url){
 status('בודק: ' + name + '\n\n' + url);
