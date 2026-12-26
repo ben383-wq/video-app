@@ -3,20 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
 <title>BonBon - יוצר נגן S9</title>
 <style>
-body{background:#111;color:white;font-family:Arial;text-align:center;padding:20px}
-button,input{margin:12px;padding:12px;font-size:16px}
-video{width:100%;max-height:65vh;background:black}
+*{box-sizing:border-box}
+body{
+ background:#111;color:white;font-family:Arial;
+ text-align:center;padding:20px;margin:0
+}
+main{max-width:650px;margin:auto}
+h2{color:#65d6a3}
+button,input{
+ width:100%;padding:14px;margin:12px 0;
+ border-radius:10px;font-size:16px
+}
+button{
+ background:#65d6a3;color:#111;
+ border:0;font-weight:bold
+}
+button:disabled{opacity:.5}
+#status{white-space:pre-wrap;line-height:1.6}
 </style>
 </head>
 <body>
+<main>
 <h2>BonBon – יוצר קובץ S9</h2>
 <p>בחר סרטון MKV או MP4</p>
+
 <input type="file" id="file" accept="video/*,.mkv">
-<br>
+
 <button id="convert">המר וצור קובץ HTML</button>
-<p id="status"></p>
+
+<p id="status">מוכן לעבודה</p>
+</main>
 
 <script type="module">
 import { FFmpeg } from
@@ -27,30 +46,89 @@ import { toBlobURL } from
 
 const $ = id => document.getElementById(id);
 
-$('convert').onclick = async () => {
- const file = $('file').files[0];
- if(!file) return alert('בחר סרטון קודם');
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
 
- $('status').textContent='טוען מנוע המרה...';
+async function makeWorkerURL(){
+ const base='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/';
 
- try {
-  const ffmpeg = new FFmpeg();
+ const names=['const.js','errors.js'];
+
+ const urls={};
+
+ for(const name of names){
+  const response=await fetch(base+name);
+  if(!response.ok) throw new Error('טעינת '+name+' נכשלה');
+  const source=await response.text();
+  urls[name]=URL.createObjectURL(
+   new Blob([source],{type:'text/javascript'})
+  );
+ }
+
+ const response=await fetch(base+'worker.js');
+ if(!response.ok) throw new Error('טעינת Worker נכשלה');
+
+ let worker=await response.text();
+
+ worker=worker
+  .replaceAll('"./const.js"',JSON.stringify(urls['const.js']))
+  .replaceAll("'./const.js'",JSON.stringify(urls['const.js']))
+  .replaceAll('"./errors.js"',JSON.stringify(urls['errors.js']))
+  .replaceAll("'./errors.js'",JSON.stringify(urls['errors.js']));
+
+ return URL.createObjectURL(
+  new Blob([worker],{type:'text/javascript'})
+ );
+}
+
+$('convert').onclick=async()=>{
+ const file=$('file').files[0];
+ if(!file)return alert('בחר סרטון קודם');
+
+ const btn=$('convert');
+ btn.disabled=true;
+
+ let ffmpeg;
+ let workerURL;
+
+ try{
+  $('status').textContent='טוען מנוע המרה...';
+
+  workerURL=await makeWorkerURL();
+
+  ffmpeg=new FFmpeg();
+
+  const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
+
+  const coreURL=await toBlobURL(
+   base+'/ffmpeg-core.js','text/javascript'
+  );
+
+  const wasmURL=await toBlobURL(
+   base+'/ffmpeg-core.wasm','application/wasm'
+  );
 
   await ffmpeg.load({
-   coreURL: await toBlobURL(
-    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js',
-    'text/javascript'),
-   wasmURL: await toBlobURL(
-    'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm',
-    'application/wasm')
+   classWorkerURL:workerURL,
+   coreURL,
+   wasmURL
   });
 
-  $('status').textContent='מעביר לפורמט MP4...';
+  $('status').textContent='קורא את הסרטון...';
 
-  await ffmpeg.writeFile('input',new Uint8Array(await file.arrayBuffer()));
+  await ffmpeg.writeFile(
+   'input.mkv',
+   new Uint8Array(await file.arrayBuffer())
+  );
 
-  await ffmpeg.exec([
-   '-i','input',
+  $('status').textContent='מעביר למעטפת MP4 ללא פגיעה באיכות...';
+
+  const result=await ffmpeg.exec([
+   '-i','input.mkv',
    '-map','0:v:0',
    '-map','0:a?',
    '-c','copy',
@@ -58,50 +136,80 @@ $('convert').onclick = async () => {
    'output.mp4'
   ]);
 
-  $('status').textContent='יוצר קובץ HTML...';
+  if(result!==0)throw new Error('המרת MP4 נכשלה');
 
-  const data = await ffmpeg.readFile('output.mp4');
-  const blob = new Blob([data],{type:'video/mp4'});
+  $('status').textContent='יוצר HTML עצמאי...';
 
-  const reader = new FileReader();
+  const data=await ffmpeg.readFile('output.mp4');
 
-  reader.onload = () => {
-   const base64 = reader.result.split(',')[1];
+  const blob=new Blob([data],{type:'video/mp4'});
 
-   const html = `<!doctype html>
+  const reader=new FileReader();
+
+  reader.onload=()=>{
+   try{
+    const base64=reader.result.split(',')[1];
+
+    const title=escapeHTML(file.name);
+
+    const html=`<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${file.name}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
 <style>
 :root{color-scheme:light dark}
-body{font-family:Arial,sans-serif;max-width:900px;margin:auto;padding:16px}
+body{
+font-family:Arial,sans-serif;
+max-width:900px;margin:auto;padding:16px
+}
 h1{font-size:1.3rem}
 video{width:100%;background:#000}
 </style>
 </head>
 <body>
-<h1>${file.name}</h1>
-<video controls playsinline src="data:video/mp4;base64,${base64}"></video>
+<h1>${title}</h1>
+<video controls playsinline
+src="data:video/mp4;base64,${base64}">
+</video>
 </body>
 </html>`;
 
-   const output = new Blob([html],{type:'text/html'});
-   const url=URL.createObjectURL(output);
-   const a=document.createElement('a');
-   a.href=url;
-   a.download=file.name+'.html';
-   a.click();
-   URL.revokeObjectURL(url);
+    const output=new Blob([html],{
+     type:'text/html;charset=utf-8'
+    });
 
-   $('status').textContent='הקובץ נוצר!';
+    const url=URL.createObjectURL(output);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download=file.name+'.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+
+    $('status').textContent='הקובץ נוצר בהצלחה!';
+
+   }catch(e){
+    $('status').textContent='שגיאה ביצירת HTML: '+e.message;
+   }
+
+   btn.disabled=false;
+  };
+
+  reader.onerror=()=>{
+   $('status').textContent='שגיאה בקריאת קובץ הווידאו';
+   btn.disabled=false;
   };
 
   reader.readAsDataURL(blob);
 
- } catch(e) {
+ }catch(e){
   $('status').textContent='שגיאה: '+e.message;
+  btn.disabled=false;
  }
 };
 </script>
