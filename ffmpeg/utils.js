@@ -1,7 +1,7 @@
 /**
- * צור מזהה הודעה ייחודי.
+ * Generate a unique message ID.
  */
-ייצוא קבוע getMessageID = (() => {
-    תן ל-messageID = 0;
-    return () => הודעהמזהה++;
+export const getMessageID = (() => {
+    let messageID = 0;
+    return () => messageID++;
 })();
